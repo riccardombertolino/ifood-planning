@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iFood Planning Suite</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#EA1D2C;--dark-red:#C4141F;
+  --bg:#F5F4F8;--surface:#fff;
+  --border:rgba(0,0,0,.09);--border2:rgba(0,0,0,.15);
+  --text:#2C2C2A;--text2:#6B6B68;--text3:#ABABAB;
+  --sidebar:220px;--chat:290px;--topbar:46px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;color:var(--text);background:var(--bg);height:100vh;overflow:hidden}
+
+/* Loading */
+#loading{position:fixed;inset:0;background:rgba(255,255,255,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:12px}
+.spin{width:30px;height:30px;border:3px solid #eee;border-top-color:var(--red);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* Top bar */
+#topbar{height:var(--topbar);background:var(--red);display:flex;align-items:center;padding:0 14px;position:fixed;top:0;left:0;right:0;z-index:100;gap:0}
+.logo{display:flex;align-items:center;gap:8px;padding-right:14px;border-right:1px solid rgba(255,255,255,.2);margin-right:12px;flex-shrink:0}
+.logo-icon{width:26px;height:26px;background:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center}
+.logo-text{color:#fff;font-size:14px;font-weight:600;line-height:1.1}
+.logo-sub{color:rgba(255,255,255,.65);font-size:10px;font-weight:400}
+.tnav{padding:5px 9px;border-radius:4px;color:rgba(255,255,255,.8);font-size:11px;cursor:pointer;white-space:nowrap}
+.tnav:hover,.tnav.act{background:rgba(255,255,255,.15);color:#fff}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.avatar{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff}
+.pill{font-size:10px;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);color:#fff}
+
+/* Layout */
+#layout{display:flex;height:calc(100vh - var(--topbar));margin-top:var(--topbar)}
+
+/* Error banner */
+#err-bar{background:#fff0f0;border-bottom:1px solid rgba(234,29,44,.2);padding:7px 14px;color:#c4141f;font-size:11px;display:none;align-items:center;gap:8px;flex-shrink:0}
+
+/* Sidebar */
+#sidebar{width:var(--sidebar);flex-shrink:0;background:#EDECF4;border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+.sb-sec{padding:6px 0}
+.sb-hd{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;padding:6px 12px 3px}
+.sb-item{display:flex;align-items:center;gap:6px;padding:5px 12px;cursor:pointer;color:var(--text2);font-size:11px}
+.sb-item:hover{background:rgba(255,255,255,.5);color:var(--text)}
+.sb-item.act{background:#fff;color:var(--red);font-weight:500;border-right:2px solid var(--red)}
+.sb-item i{font-size:13px;flex-shrink:0}
+
+/* Version pills */
+.ver-grp{display:flex;margin:6px 12px;border:1px solid var(--border2);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.vp{flex:1;text-align:center;padding:4px 6px;font-size:10px;cursor:pointer;color:var(--text2);white-space:nowrap}
+.vp:hover{background:rgba(234,29,44,.07);color:var(--red)}
+.vp.act{background:var(--red);color:#fff}
+
+/* Tree */
+.tree-node{padding:2px 10px 2px 14px}
+.tree-lbl{display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;color:var(--text2);padding:2px 0;user-select:none}
+.tree-lbl:hover{color:var(--text)}
+.tree-lbl input{margin:0;cursor:pointer;accent-color:var(--red)}
+.tree-child{margin-left:14px}
+.tree-gchild{margin-left:14px}
+
+/* Main */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;background:#fff}
+#toolbar{display:flex;align-items:center;gap:5px;padding:6px 12px;border-bottom:1px solid var(--border);background:#fff;flex-shrink:0;flex-wrap:wrap}
+.tbtn{display:flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid var(--border2);border-radius:5px;font-size:11px;cursor:pointer;color:var(--text2);background:#fff;white-space:nowrap}
+.tbtn:hover{background:var(--bg);color:var(--text)}
+.tbtn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.tbtn.red:hover{background:var(--dark-red)}
+.tbtn.grn{background:#1d9e75;color:#fff;border-color:#1d9e75}
+.tbtn.grn:hover{background:#0f6e56}
+.tsep{width:1px;height:16px;background:var(--border);flex-shrink:0}
+
+/* Formula bar */
+#fbar{display:flex;align-items:center;gap:8px;padding:4px 12px;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}
+.fbar-lbl{font-size:10px;color:var(--text3);min-width:46px}
+#fbar-txt{font-family:'Courier New',monospace;font-size:11px;color:#185FA5;background:#fff;border:1px solid var(--border);border-radius:4px;padding:2px 8px;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* Grid */
+#grid{flex:1;overflow:auto}
+#pl{border-collapse:collapse;min-width:100%;font-size:12px}
+#pl th{position:sticky;top:0;z-index:5;background:#EDECF4;padding:5px 9px;border:0.5px solid rgba(0,0,0,.07);font-weight:500;font-size:10px;color:var(--text2);white-space:nowrap;text-align:right}
+#pl th:first-child{text-align:left;min-width:190px;position:sticky;left:0;z-index:6}
+#pl td{padding:4px 9px;border:0.5px solid rgba(0,0,0,.05);white-space:nowrap;text-align:right}
+#pl td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:3}
+#pl tr:hover td{background:#f8f7fc}
+#pl tr:hover td:first-child{background:#f8f7fc}
+.rl1 td{background:#EDECF4!important;font-weight:600;font-size:11px}
+.rl1:hover td{background:#E5E4EE!important}
+.rl1 td:first-child{background:#EDECF4!important}
+.rl1:hover td:first-child{background:#E5E4EE!important}
+.rtot td{font-weight:600;background:#fff5f5!important;color:var(--red)}
+.rsub td{font-weight:500}
+.i1 td:first-child{padding-left:20px!important}
+.i2 td:first-child{padding-left:32px!important}
+.i3 td:first-child{padding-left:44px!important}
+.i4 td:first-child{padding-left:56px!important}
+.neg{color:#a32d2d!important}
+.pos{color:#1d9e75!important}
+.cbtn{cursor:pointer;color:var(--text3);margin-right:4px;font-size:11px;display:inline-block;width:12px;text-align:center;user-select:none}
+.cbtn:hover{color:var(--red)}
+
+/* Status bar */
+#sbar{display:flex;align-items:center;gap:14px;padding:4px 12px;background:var(--bg);border-top:1px solid var(--border);font-size:10px;color:var(--text3);flex-shrink:0}
+.sdot{width:6px;height:6px;border-radius:50%;background:#1d9e75;display:inline-block;margin-right:3px}
+
+/* Chat */
+#chat{width:var(--chat);flex-shrink:0;border-left:1px solid var(--border);display:flex;flex-direction:column;background:#fff;transition:width .2s}
+#chat.coll{width:36px}
+#chat.coll .cbody,#chat.coll .cfoot,#chat.coll .csugs{display:none}
+.chd{display:flex;align-items:center;gap:7px;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--bg);flex-shrink:0}
+.cht{font-size:12px;font-weight:500;flex:1;white-space:nowrap;overflow:hidden}
+.ctgl{cursor:pointer;color:var(--text3);font-size:15px;flex-shrink:0}
+.ctgl:hover{color:var(--text)}
+.cbody{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:92%;padding:7px 9px;border-radius:9px;font-size:11px;line-height:1.55;word-break:break-word}
+.msg.usr{align-self:flex-end;background:var(--red);color:#fff;border-bottom-right-radius:2px}
+.msg.ai{align-self:flex-start;background:#EDECF4;border:0.5px solid var(--border);border-bottom-left-radius:2px}
+.mlbl{font-size:9px;color:var(--text3);margin-bottom:2px;font-weight:500}
+.csugs{padding:6px 9px;display:flex;flex-direction:column;gap:3px;flex-shrink:0;border-top:1px solid var(--border)}
+.sug{padding:4px 8px;border:1px solid var(--border);border-radius:5px;font-size:10px;color:var(--text2);cursor:pointer;line-height:1.4}
+.sug:hover{border-color:var(--red);color:var(--red);background:rgba(234,29,44,.03)}
+.cfoot{display:flex;gap:5px;padding:7px;border-top:1px solid var(--border);flex-shrink:0}
+#cin{flex:1;padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:11px;resize:none;font-family:inherit;color:var(--text)}
+#cin:focus{outline:1.5px solid var(--red);border-color:var(--red)}
+.sbtn{padding:5px 9px;background:var(--red);color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:13px}
+.sbtn:hover{background:var(--dark-red)}
+
+/* Modals */
+.moverlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:200}
+.modal{background:#fff;border-radius:12px;width:520px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.18)}
+.mhd{display:flex;align-items:center;padding:13px 15px;border-bottom:1px solid var(--border)}
+.mtitle{font-size:13px;font-weight:500;flex:1}
+.mclose{cursor:pointer;color:var(--text3);font-size:17px}
+.mclose:hover{color:var(--text)}
+.mbody{padding:15px}
+.mfoot{display:flex;gap:7px;justify-content:flex-end;padding:11px 15px;border-top:1px solid var(--border)}
+.frow{margin-bottom:13px}
+.flbl{font-size:10px;color:var(--text2);margin-bottom:4px;font-weight:500}
+input[type=text],select,textarea{width:100%;padding:6px 9px;border:1px solid var(--border2);border-radius:5px;font-size:11px;font-family:inherit;color:var(--text)}
+input[type=text]:focus,textarea:focus{outline:1.5px solid var(--red);border-color:var(--red)}
+.upzone{border:2px dashed var(--border2);border-radius:7px;padding:20px;text-align:center;cursor:pointer;color:var(--text3);font-size:11px;transition:.15s}
+.upzone:hover{border-color:var(--red);color:var(--red);background:rgba(234,29,44,.03)}
+.upzone i{font-size:26px;display:block;margin-bottom:7px;opacity:.4}
+.stag{display:inline-block;padding:3px 9px;border-radius:10px;font-size:11px;cursor:pointer;border:1px solid var(--border2);color:var(--text2);margin:2px}
+.stag.act{background:var(--red);color:#fff;border-color:var(--red)}
+.leditor{width:100%;height:75px;padding:7px;border:1px solid var(--border2);border-radius:5px;font-family:'Courier New',monospace;font-size:11px;background:var(--bg);resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mini-lbl{font-size:10px;color:var(--text3);margin-bottom:2px}
+</style>
+</head>
+<body>
+
+<div id="loading"><div class="spin"></div><div style="font-size:12px;color:#aaa">Carregando dados do Google Sheets...</div></div>
+
+<header id="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="9" fill="#EA1D2C"/>
+        <path d="M5 8h10M5 11h6" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="14" cy="11" r="1.3" fill="white"/>
+      </svg>
+    </div>
+    <div><div class="logo-text">iFood</div><div class="logo-sub">Planning Suite</div></div>
+  </div>
+  <div style="display:flex;gap:2px">
+    <div class="tnav act" onclick="setModule('pl')">P&amp;L</div>
+    <div class="tnav" onclick="setModule('dash')">Dashboard</div>
+    <div class="tnav" onclick="openModal('mrules')">CenÃ¡rios &amp; LÃ³gica</div>
+    <div class="tnav" onclick="openModal('msettings')">ConfiguraÃ§Ãµes</div>
+  </div>
+  <div class="tb-right">
+    <span class="pill" id="sheet-lbl">SalÃ£o Â· FY27</span>
+    <div class="avatar">RB</div>
+  </div>
+</header>
+
+<div id="layout">
+  <aside id="sidebar">
+    <div id="err-bar">
+      <i class="ti ti-alert-circle"></i>
+      <span id="err-txt">Planilha inacessÃ­vel.</span>
+      <button class="tbtn" style="margin-left:auto;font-size:10px" onclick="openModal('msettings')">Configurar</button>
+      <button class="tbtn" style="font-size:10px" onclick="document.getElementById('ff').click()">CSV manual</button>
+      <input type="file" id="ff" accept=".csv" style="display:none" onchange="loadFromFile(event)">
+    </div>
+
+    <div class="sb-sec">
+      <div class="sb-hd">VersÃ£o (Tipo)</div>
+      <div id="ver-pills" class="ver-grp"></div>
+    </div>
+
+    <div class="sb-sec">
+      <div class="sb-hd">Hierarquia</div>
+      <div id="htree"><div style="padding:8px 12px;font-size:11px;color:#ccc">Carregando...</div></div>
+    </div>
+
+    <div class="sb-sec">
+      <div class="sb-hd">AÃ§Ãµes rÃ¡pidas</div>
+      <div class="sb-item" onclick="openModal('mrules')"><i class="ti ti-upload"></i> Upload LÃ³gica / CenÃ¡rio</div>
+      <div class="sb-item" onclick="doExport()"><i class="ti ti-table-export"></i> Export CSV</div>
+      <div class="sb-item" onclick="loadData()"><i class="ti ti-refresh"></i> Atualizar Sheets</div>
+      <div class="sb-item" onclick="openModal('msettings')"><i class="ti ti-settings"></i> ConfiguraÃ§Ãµes</div>
+    </div>
+
+    <div class="sb-sec">
+      <div class="sb-hd">Regras ativas</div>
+      <div id="rules-lbl" style="padding:5px 12px;font-size:10px;color:#ccc">Nenhuma regra carregada</div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="toolbar">
+      <button class="tbtn red" onclick="saveFx()"><i class="ti ti-device-floppy"></i> Salvar</button>
+      <button class="tbtn" onclick="openModal('mrules')"><i class="ti ti-adjustments"></i> CenÃ¡rios &amp; LÃ³gica</button>
+      <button class="tbtn grn" onclick="doExport()"><i class="ti ti-table-export"></i> Export CSV</button>
+      <div class="tsep"></div>
+      <span style="font-size:10px;color:#ccc" id="period-lbl">â</span>
+      <div style="margin-left:auto;display:flex;gap:5px">
+        <button class="tbtn" onclick="toggleAll(true)"><i class="ti ti-chevrons-down"></i> Expandir</button>
+        <button class="tbtn" onclick="toggleAll(false)"><i class="ti ti-chevrons-up"></i> Recolher</button>
+      </div>
+    </div>
+
+    <div id="fbar">
+      <span class="fbar-lbl">LÃ³gica:</span>
+      <div id="fbar-txt">PadrÃ£o â sem regras customizadas</div>
+    </div>
+
+    <div id="grid"><table id="pl"></table></div>
+
+    <div id="sbar">
+      <span><span class="sdot"></span><span id="st-txt">Pronto</span></span>
+      <span id="st-rows"></span>
+      <span id="st-scen">CenÃ¡rio: Base</span>
+      <span style="margin-left:auto" id="st-time">â</span>
+    </div>
+  </main>
+
+  <div id="chat">
+    <div class="chd">
+      <i class="ti ti-robot" style="color:var(--red);font-size:15px"></i>
+      <span class="cht">IA Financeira</span>
+      <i class="ti ti-chevron-right ctgl" id="ctgl" onclick="toggleChat()"></i>
+    </div>
+    <div class="cbody" id="cmsgs">
+      <div class="msg ai"><div class="mlbl">IA Â· iFood Planning</div>OlÃ¡, Riccardo. Conectada aos dados do P&amp;L. Pergunte sobre receita, EBITDA, variÃ¢ncias ou peÃ§a simulaÃ§Ãµes.</div>
+    </div>
+    <div class="csugs" id="csugs">
+      <div class="sug" onclick="sendSug(this)">Qual o total de receita no perÃ­odo?</div>
+      <div class="sug" onclick="sendSug(this)">Simula +10% na receita bruta</div>
+      <div class="sug" onclick="sendSug(this)">Quais linhas tÃªm maior peso no OPEX?</div>
+    </div>
+    <div class="cfoot">
+      <textarea id="cin" rows="1" placeholder="Pergunte sobre os dados..." onkeydown="ckkey(event)"></textarea>
+      <button class="sbtn" onclick="sendChat()"><i class="ti ti-send"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: CenÃ¡rios & LÃ³gica -->
+<div class="moverlay" id="mrules" style="display:none">
+  <div class="modal">
+    <div class="mhd">
+      <i class="ti ti-adjustments" style="color:var(--red);font-size:15px;margin-right:7px"></i>
+      <span class="mtitle">CenÃ¡rios &amp; LÃ³gica de CÃ¡lculo</span>
+      <i class="ti ti-x mclose" onclick="closeModal('mrules')"></i>
+    </div>
+    <div class="mbody">
+      <div class="frow">
+        <div class="flbl">CenÃ¡rio ativo</div>
+        <div>
+          <span class="stag act" onclick="pickScen(this,'base')">Base</span>
+          <span class="stag" onclick="pickScen(this,'otim')">Otimista (+15% Rec.)</span>
+          <span class="stag" onclick="pickScen(this,'cons')">Conservador (-10% Rec.)</span>
+          <span class="stag" onclick="pickScen(this,'custom')">Customizado</span>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="flbl">ParÃ¢metros (cenÃ¡rio customizado)</div>
+        <div class="grid2">
+          <div><div class="mini-lbl">Î Receita %</div><input type="text" id="d-rec" value="0%"></div>
+          <div><div class="mini-lbl">Î OPEX %</div><input type="text" id="d-opex" value="0%"></div>
+          <div><div class="mini-lbl">Î CPV %</div><input type="text" id="d-cpv" value="0%"></div>
+          <div><div class="mini-lbl">Take Rate %</div><input type="text" id="d-tr" value="â"></div>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="flbl">Upload de regras de cÃ¡lculo (.csv)</div>
+        <div class="upzone" onclick="document.getElementById('rfile').click()">
+          <i class="ti ti-cloud-upload"></i>
+          <div id="rfname">Arraste ou clique â CSV com colunas: Linha, FÃ³rmula, Tipo</div>
+        </div>
+        <input type="file" id="rfile" accept=".csv,.xlsx" style="display:none" onchange="loadRules(event)">
+      </div>
+      <div class="frow">
+        <div class="flbl">LÃ³gica customizada (texto livre / fÃ³rmulas)</div>
+        <textarea class="leditor" id="ltxt" placeholder="Ex: EBITDA = Receita_Liquida - CPV - OPEX&#10;MB1 = (Receita_Liquida - CPV) / Receita_Liquida"></textarea>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="tbtn" onclick="closeModal('mrules')">Cancelar</button>
+      <button class="tbtn red" onclick="applyRules()"><i class="ti ti-check"></i> Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: ConfiguraÃ§Ãµes -->
+<div class="moverlay" id="msettings" style="display:none">
+  <div class="modal">
+    <div class="mhd">
+      <i class="ti ti-settings" style="color:var(--red);font-size:15px;margin-right:7px"></i>
+      <span class="mtitle">ConfiguraÃ§Ãµes da fonte de dados</span>
+      <i class="ti ti-x mclose" onclick="closeModal('msettings')"></i>
+    </div>
+    <div class="mbody">
+      <div class="frow">
+        <div class="flbl">ID da planilha Google Sheets</div>
+        <input type="text" id="s-id" placeholder="Cole o ID da planilha">
+      </div>
+      <div class="frow">
+        <div class="flbl">GID da aba "DB"</div>
+        <input type="text" id="s-gid" placeholder="NÃºmero da aba (ex: 274956162)">
+      </div>
+      <div class="frow">
+        <div class="flbl">Nome da aba (referÃªncia)</div>
+        <input type="text" id="s-name" placeholder="Ex: iFood SalÃ£o Â· FY27">
+      </div>
+      <div style="background:var(--bg);border-radius:6px;padding:10px;font-size:11px;color:#999;line-height:1.6">
+        <strong style="color:#666">Para a planilha funcionar:</strong><br>
+        Google Sheets â Compartilhar â Acesso geral â <em>Qualquer pessoa com o link â Visualizador</em>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="tbtn" onclick="closeModal('msettings')">Cancelar</button>
+      <button class="tbtn red" onclick="saveSettings()"><i class="ti ti-refresh"></i> Salvar e recarregar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ââ CONFIG ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const CFG = {
+  id: localStorage.getItem('sheetId') || '11W2HUcNam8sZMb4PF2Iwxe1r9ff29RtUtwimnSRUEBk',
+  gid: localStorage.getItem('gid') || '274956162',
+  name: localStorage.getItem('sheetName') || 'SalÃ£o Â· FY27',
+  cols: {
+    v1:'vertical_1', v2:'vertical_2', v3:'vertical_3', v4:'vertical_4',
+    date:'Data', tipo:'Tipo',
+    l1:'level_1', l2:'level_2', l3:'level_3', l6:'level_6', l5:'level_5',
+    valor:'Valor', desc:'DescriÃ§Ã£o'
+  }
+};
+
+// ââ STATE âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const S = {
+  raw:[], versions:[], selVer:'all', hierarchy:{},
+  selVerts:null, collapsed:new Set(), scenario:'base',
+  rules:null, chatOpen:true, module:'pl', msgs:[]
+};
+
+// ââ CSV PARSING âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function parseCSV(txt) {
+  const lines = txt.split(/\r?\n/).filter(l=>l.trim());
+  if (!lines.length) return [];
+  const hdrs = parseRow(lines[0]);
+  const rows = [];
+  for (let i=1;i<lines.length;i++) {
+    const vs = parseRow(lines[i]);
+    if (!vs.length || vs.every(v=>!v.trim())) continue;
+    const r={};
+    hdrs.forEach((h,j)=>{ r[h.trim()]=(vs[j]||'').trim(); });
+    rows.push(r);
+  }
+  return rows;
+}
+function parseRow(line) {
+  const res=[]; let cur=''; let q=false;
+  for (const c of line) {
+    if (c==='"') q=!q;
+    else if (c===','&&!q) { res.push(cur); cur=''; }
+    else cur+=c;
+  }
+  res.push(cur);
+  return res;
+}
+
+// ââ VALUE / DATE UTILS ââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function parseVal(s) {
+  if (!s||String(s).trim()==='') return 0;
+  let v=String(s).trim().replace(/\s/g,'').replace(/[R$â¬Â£%]/g,'');
+  if (v.includes(',')&&v.includes('.')) {
+    v = v.lastIndexOf(',')>v.lastIndexOf('.') ? v.replace(/\./g,'').replace(',','.') : v.replace(',','');
+  } else if (v.includes(',')&&!v.includes('.')) {
+    v=v.replace(',','.');
+  }
+  return parseFloat(v)||0;
+}
+function parseDate(s) {
+  if (!s) return null;
+  s=String(s).trim();
+  if (/^\d{4}-\d{2}/.test(s)) return s.substring(0,7);
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) { const p=s.split('/'); return `${p[2]}-${p[1]}`; }
+  if (/^\d{2}\/\d{4}$/.test(s)) { const p=s.split('/'); return `${p[1]}-${p[0]}`; }
+  const mmap={jan:'01',fev:'02',feb:'02',mar:'03',abr:'04',apr:'04',mai:'05',may:'05',jun:'06',jul:'07',ago:'08',aug:'08',set:'09',sep:'09',out:'10',oct:'10',nov:'11',dez:'12',dec:'12'};
+  const m=s.toLowerCase().match(/^([a-z]{3})[-\/](\d{2,4})$/);
+  if (m) { const mo=mmap[m[1]]; const yr=m[2].length===2?'20'+m[2]:m[2]; if(mo) return `${yr}-${mo}`; }
+  return s;
+}
+function fmtDate(ym) {
+  if (!ym) return '';
+  const [y,mo]=ym.split('-');
+  const ns=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  return (ns[parseInt(mo)-1]||mo)+'/'+(y?y.slice(2):'');
+}
+function fmtNum(v) {
+  if (v===null||isNaN(v)) return 'â';
+  const a=Math.abs(v), s=v<0?'-':'';
+  if (a>=1000000) return s+'R$'+(a/1000000).toFixed(1)+'M';
+  if (a>=1000) return s+'R$'+Math.round(a/1000)+'K';
+  return s+'R$'+Math.round(a).toLocaleString('pt-BR');
+}
+function scenFactor(v) {
+  const deltas={base:1,otim:1.15,cons:0.90};
+  return v*(deltas[S.scenario]||1);
+}
+
+// ââ DATA LOADING ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+async function loadData() {
+  setLoad(true);
+  const url=`https://docs.google.com/spreadsheets/d/${CFG.id}/export?format=csv&gid=${CFG.gid}`;
+  try {
+    const res=await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const txt=await res.text();
+    if (!txt||txt.trim().startsWith('<')) throw new Error('Planilha nÃ£o pÃºblica. Ajuste o compartilhamento.');
+    ingest(parseCSV(txt));
+    document.getElementById('err-bar').style.display='none';
+  } catch(e) {
+    showErr(e.message);
+  }
+  setLoad(false);
+}
+function loadFromFile(ev) {
+  const f=ev.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=e=>{ ingest(parseCSV(e.target.result)); document.getElementById('err-bar').style.display='none'; };
+  rd.readAsText(f);
+}
+function ingest(rows) {
+  S.raw=rows;
+  S.versions=[...new Set(rows.map(r=>r[CFG.cols.tipo]).filter(Boolean))];
+  if (!S.versions.includes(S.selVer)&&S.versions.length) S.selVer=S.versions[0];
+  S.hierarchy=buildTree(rows);
+  document.getElementById('st-time').textContent='Atualizado Ã s '+new Date().toLocaleTimeString('pt-BR');
+  document.getElementById('sheet-lbl').textContent=CFG.name;
+  render();
+}
+function buildTree(rows) {
+  const t={};
+  rows.forEach(r=>{
+    const v1=r[CFG.cols.v1]||'',v2=r[CFG.cols.v2]||'',v3=r[CFG.cols.v3]||'',v4=r[CFG.cols.v4]||'';
+    if(!v1) return;
+    if(!t[v1]) t[v1]={};
+    if(v2) { if(!t[v1][v2]) t[v1][v2]={}; if(v3) { if(!t[v1][v2][v3]) t[v1][v2][v3]=new Set(); if(v4) t[v1][v2][v3].add(v4); } }
+  });
+  return t;
+}
+
+// ââ FILTERED DATA + PIVOT ââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function filtered() {
+  return S.raw.filter(r=>{
+    if (S.selVer&&S.selVer!=='all'&&r[CFG.cols.tipo]!==S.selVer) return false;
+    if (S.selVerts&&S.selVerts.size>0) {
+      const match=[r[CFG.cols.v1],r[CFG.cols.v2],r[CFG.cols.v3],r[CFG.cols.v4]].some(v=>v&&S.selVerts.has(v));
+      if (!match) return false;
+    }
+    return true;
+  });
+}
+
+function buildPivot(data) {
+  const agg={}, dateSet=new Set(), l1ord=[];
+  data.forEach(r=>{
+    const l1=(r[CFG.cols.l1]||'').trim(), l2=(r[CFG.cols.l2]||'').trim(),
+          l3=(r[CFG.cols.l3]||'').trim(), l6=(r[CFG.cols.l6]||'').trim(),
+          l5=(r[CFG.cols.l5]||'').trim(),
+          dt=parseDate(r[CFG.cols.date]),
+          val=parseVal(r[CFG.cols.valor]);
+    if (!l1) return;
+    if (dt) dateSet.add(dt);
+    if (!l1ord.includes(l1)) l1ord.push(l1);
+    const add=(key,depth,label)=>{
+      if (!agg[key]) agg[key]={key,depth,label,l1,l2,l3,l6,l5,dates:{}};
+      if (dt) agg[key].dates[dt]=(agg[key].dates[dt]||0)+val;
+    };
+    add(`A|${l1}`,0,l1);
+    if(l2) add(`B|${l1}|${l2}`,1,l2);
+    if(l3) add(`C|${l1}|${l2}|${l3}`,2,l3);
+    if(l6) add(`D|${l1}|${l2}|${l3}|${l6}`,3,l6);
+    if(l5) add(`E|${l1}|${l2}|${l3}|${l6}|${l5}`,l6?4:3,l5);
+  });
+  const dates=[...dateSet].sort();
+
+  // Ordered list
+  const rows=[], seen=new Set();
+  const push=k=>{ if(!seen.has(k)&&agg[k]){seen.add(k);rows.push(agg[k]);} };
+  const uniq=(arr)=>[...new Set(arr.filter(Boolean))];
+  l1ord.forEach(l1=>{
+    push(`A|${l1}`);
+    const sub=uniq(data.filter(r=>(r[CFG.cols.l1]||'').trim()===l1).map(r=>(r[CFG.cols.l2]||'').trim()));
+    sub.forEach(l2=>{
+      push(`B|${
+
+        l1
+
+      }|${
+
+        l2
+
+      }`);
+      const l3s=uniq(data.filter(r=>(r[CFG.cols.l1]||'').trim()===l1&&(r[CFG.cols.l2]||'').trim()===l2).map(r=>(r[CFG.cols.l3]||'').trim()));
+      l3s.forEach(l3=>{
+        push(`C|${l1}|${l2}|${l3}`);
+        const l6s=uniq(data.filter(r=>(r[CFG.cols.l1]||'').trim()===l1&&(r[CFG.cols.l2]||'').trim()===l2&&(r[CFG.cols.l3]||'').trim()===l3).map(r=>(r[CFG.cols.l6]||'').trim()));
+        l6s.forEach(l6=>{
+          push(`D|${l1}|${l2}|${l3}|${l6}`);
+          const l5s=uniq(data.filter(r=>(r[CFG.cols.l1]||'').trim()===l1&&(r[CFG.cols.l2]||'').trim()===l2&&(r[CFG.cols.l3]||'').trim()===l3&&(r[CFG.cols.l6]||'').trim()===l6).map(r=>(r[CFG.cols.l5]||'').trim()));
+          l5s.forEach(l5=>push(`E|${l1}|${l2}|${l3}|${l6}|${l5}`));
+        });
+      });
+    });
+  });
+  return {rows,dates};
+}
+
+// ââ RENDER ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function render() {
+  renderVers(); renderTree(); renderGrid(); renderStatus();
+}
+
+function renderVers() {
+  const c=document.getElementById('ver-pills');
+  c.innerHTML=['all',...S.versions].map(v=>{
+    const lbl=v==='all'?'Todos':v;
+    return `<div class="vp${S.selVer===v?' act':''}" onclick="selVer('${v}')">${lbl}</div>`;
+  }).join('');
+}
+
+function renderTree() {
+  const c=document.getElementById('htree');
+  const tree=S.hierarchy;
+  if (!Object.keys(tree).length) { c.innerHTML='<div style="padding:8px 12px;font-size:10px;color:#ccc">Sem dados</div>'; return; }
+  const all=!S.selVerts;
+  let h=`<div class="tree-node"><div class="tree-lbl" onclick="selAllVerts()"><input type="checkbox" ${all?'checked':''} onchange="selAllVerts()"> <strong>Todos</strong></div></div>`;
+  Object.entries(tree).forEach(([v1,ch])=>{
+    const ck=all||S.selVerts.has(v1)?'checked':'';
+    h+=`<div class="tree-node"><div class="tree-lbl"><input type="checkbox" ${ck} onchange="togVert('${v1}')"> <strong>${v1}</strong></div>`;
+    if (Object.keys(ch).length) {
+      h+='<div class="tree-child">';
+      Object.entries(ch).forEach(([v2,ch2])=>{
+        const ck2=all||S.selVerts.has(v2)?'checked':'';
+        h+=`<div class="tree-lbl"><input type="checkbox" ${ck2} onchange="togVert('${v2}')"> ${v2}</div>`;
+        if (typeof ch2==='object'&&!(ch2 instanceof Set)) {
+          h+='<div class="tree-gchild">';
+          Object.keys(ch2).forEach(v3=>{
+            const ck3=all||S.selVerts.has(v3)?'checked':'';
+            h+=`<div class="tree-lbl"><input type="checkbox" ${ck3} onchange="togVert('${v3}')"> ${v3}</div>`;
+          });
+          h+='</div>';
+        }
+      });
+      h+='</div>';
+    }
+    h+='</div>';
+  });
+  c.innerHTML=h;
+}
+
+function renderGrid() {
+  const data=filtered();
+  const {rows,dates}=buildPivot(data);
+  if (!rows.length) {
+    document.getElementById('pl').innerHTML=`<tr><td colspan="20" style="text-align:center;padding:40px;color:#ccc;font-size:13px">Sem dados. Verifique filtros ou carregue a planilha.</td></tr>`;
+    return;
+  }
+  if (dates.length) document.getElementById('period-lbl').textContent=`PerÃ­odo: ${fmtDate(dates[0])} â ${fmtDate(dates[dates.length-1])}`;
+
+  let h='<thead><tr><th>Linha P&L</th>';
+  dates.forEach(d=>{ h+=`<th>${fmtDate(d)}</th>`; });
+  h+='<th>Total</th></tr></thead><tbody>';
+
+  rows.forEach(row=>{
+    // Check if hidden by collapsed parent
+    if (row.depth>0&&S.collapsed.has(`A|${row.l1}`)) return;
+    if (row.depth>1&&row.l2&&S.collapsed.has(`B|${row.l1}|${row.l2}`)) return;
+    if (row.depth>2&&row.l3&&S.collapsed.has(`C|${row.l1}|${row.l2}|${row.l3}`)) return;
+    if (row.depth>3&&row.l6&&S.collapsed.has(`D|${row.l1}|${row.l2}|${row.l3}|${row.l6}`)) return;
+
+    const ic=row.depth>0?` i${row.depth}`:'';
+    const rc=row.depth===0?'rl1':row.depth===1?'rsub':'';
+    const hasKids=rows.some(r=>r.depth===row.depth+1&&r.key.startsWith(row.key.replace(/^[A-Z]\|/,'')));
+    const coll=S.collapsed.has(row.key);
+    const cbtn=(row.depth<=2)?`<span class="cbtn" onclick="togRow('${row.key}',event)">${coll?'â¶':'â¼'}</span>`:'';
+
+    let tot=0;
+    h+=`<tr class="${rc}${ic}"><td>${cbtn}${row.label}</td>`;
+    dates.forEach(d=>{
+      let v=row.dates[d]||0;
+      if (row.depth===0&&S.scenario!=='base') v=scenFactor(v);
+      tot+=v;
+      h+=`<td class="${v<0?'neg':''}">${v!==0?fmtNum(v):'â'}</td>`;
+    });
+    h+=`<td class="${tot<0?'neg':''}" style="font-weight:500">${fmtNum(tot)}</td></tr>`;
+  });
+  h+='</tbody>';
+  document.getElementById('pl').innerHTML=h;
+  document.getElementById('st-rows').textContent=`${rows.length} linhas`;
+}
+
+function renderStatus() {
+  document.getElementById('st-txt').textContent=S.raw.length?`${S.raw.length} registros`:'Sem dados';
+  const sl={base:'Base',otim:'Otimista (+15%)',cons:'Conservador (-10%)',custom:'Customizado'};
+  document.getElementById('st-scen').textContent='CenÃ¡rio: '+(sl[S.scenario]||S.scenario);
+}
+
+// ââ USER ACTIONS ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function selVer(v) { S.selVer=v; renderVers(); renderGrid(); }
+function togVert(v) {
+  if (!S.selVerts) {
+    const all=[...Object.keys(S.hierarchy),...Object.values(S.hierarchy).flatMap(v1=>Object.keys(v1))];
+    S.selVerts=new Set(all);
+  }
+  S.selVerts.has(v)?S.selVerts.delete(v):S.selVerts.add(v);
+  renderTree(); renderGrid();
+}
+function selAllVerts() { S.selVerts=null; renderTree(); renderGrid(); }
+function togRow(k,ev) { ev.stopPropagation(); S.collapsed.has(k)?S.collapsed.delete(k):S.collapsed.add(k); renderGrid(); }
+function toggleAll(expand) {
+  if (expand) { S.collapsed.clear(); }
+  else { const {rows}=buildPivot(filtered()); rows.filter(r=>r.depth===0).forEach(r=>S.collapsed.add(r.key)); }
+  renderGrid();
+}
+function setModule(m) { S.module=m; document.querySelectorAll('.tnav').forEach(el=>el.classList.remove('act')); event.target.classList.add('act'); }
+
+function doExport() {
+  const data=filtered();
+  const {rows,dates}=buildPivot(data);
+  let csv='Linha P&L,Nivel,'+dates.map(fmtDate).join(',')+',Total\n';
+  rows.forEach(r=>{
+    const indent='  '.repeat(r.depth);
+    let tot=0;
+    const vs=dates.map(d=>{ const v=r.dates[d]||0; tot+=v; return v; });
+    csv+=`"${indent}${r.label}",${r.depth},${vs.join(',')},${tot}\n`;
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.download=`ifood_pl_${S.selVer||'all'}_${S.scenario}_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  addMsg('ai','Download iniciado: '+a.download.split('/').pop());
+}
+
+function saveFx() {
+  const btn=document.querySelector('.tbtn.red');
+  const orig=btn.innerHTML; btn.innerHTML='<i class="ti ti-check"></i> Salvo!';
+  setTimeout(()=>{btn.innerHTML=orig;},1400);
+}
+
+// ââ MODALS ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function openModal(id) { document.getElementById(id).style.display='flex'; }
+function closeModal(id) { document.getElementById(id).style.display='none'; }
+function pickScen(el,s) { document.querySelectorAll('.stag').forEach(t=>t.classList.remove('act')); el.classList.add('act'); S.scenario=s; }
+function loadRules(ev) {
+  const f=ev.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=e=>{
+    S.rules=parseCSV(e.target.result);
+    document.getElementById('rfname').textContent='â '+f.name+' ('+S.rules.length+' regras)';
+    document.getElementById('rfname').style.color='#1d9e75';
+    document.getElementById('rules-lbl').textContent=f.name+' Â· '+S.rules.length+' regras';
+    document.getElementById('rules-lbl').style.color='#1d9e75';
+  };
+  rd.readAsText(f);
+}
+function applyRules() {
+  const lt=document.getElementById('ltxt').value;
+  if (lt.trim()) {
+    document.getElementById('fbar-txt').textContent=lt.split('\n')[0]+(lt.split('\n').length>1?'  â¦':'');
+    document.getElementById('rules-lbl').textContent='LÃ³gica customizada ativa';
+    document.getElementById('rules-lbl').style.color='#1d9e75';
+  }
+  renderStatus(); closeModal('mrules'); renderGrid();
+}
+function saveSettings() {
+  CFG.id=document.getElementById('s-id').value.trim()||CFG.id;
+  CFG.gid=document.getElementById('s-gid').value.trim()||CFG.gid;
+  CFG.name=document.getElementById('s-name').value.trim()||CFG.name;
+  localStorage.setItem('sheetId',CFG.id);
+  localStorage.setItem('gid',CFG.gid);
+  localStorage.setItem('sheetName',CFG.name);
+  closeModal('msettings'); loadData();
+}
+
+// ââ CHAT ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function toggleChat() {
+  S.chatOpen=!S.chatOpen;
+  document.getElementById('chat').classList.toggle('coll',!S.chatOpen);
+  document.getElementById('ctgl').className=`ti ${S.chatOpen?'ti-chevron-right':'ti-chevron-left'} ctgl`;
+}
+function addMsg(type,html) {
+  const c=document.getElementById('cmsgs');
+  const d=document.createElement('div');
+  d.className='msg '+type;
+  d.innerHTML=type==='ai'?`<div class="mlbl">IA Â· iFood Planning</div>${html}`:html;
+  c.appendChild(d); c.scrollTop=c.scrollHeight;
+}
+function addThinking() {
+  const c=document.getElementById('cmsgs');
+  const d=document.createElement('div');
+  d.className='msg ai'; d.id='thinking';
+  d.innerHTML='<div class="mlbl">IA Â· iFood Planning</div><span style="color:#bbb;font-style:italic">Analisando dados...</span>';
+  c.appendChild(d); c.scrollTop=c.scrollHeight;
+}
+async function sendChat() {
+  const inp=document.getElementById('cin');
+  const msg=inp.value.trim(); if(!msg) return;
+  addMsg('usr',msg); inp.value='';
+  document.getElementById('csugs').style.display='none';
+  await callAI(msg);
+}
+function sendSug(el) { addMsg('usr',el.textContent); document.getElementById('csugs').style.display='none'; callAI(el.textContent); }
+function ckkey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();} }
+
+async function callAI(msg) {
+  addThinking();
+  const data=filtered();
+  const {rows,dates}=buildPivot(data);
+  const top5=rows.filter(r=>r.depth===0).slice(0,8).map(r=>{
+    const tot=Object.values(r.dates).reduce((a,b)=>a+b,0);
+    return `${r.label}: ${fmtNum(tot)}`;
+  }).join(' | ');
+
+  const sys=`VocÃª Ã© um analista financeiro sÃªnior do iFood, especializado em FP&A.
+Dados P&L (versÃ£o: ${S.selVer||'todas'}, cenÃ¡rio: ${S.scenario}, perÃ­odo: ${dates.length?fmtDate(dates[0])+' a '+fmtDate(dates[dates.length-1]):'N/A'}):
+${top5}
+Total de linhas na visÃ£o atual: ${rows.length}
+${S.rules?'Regras de cÃ¡lculo: '+JSON.stringify(S.rules.slice(0,5)):''}
+${document.getElementById('ltxt').value?'LÃ³gica customizada: '+document.getElementById('ltxt').value:''}
+Hierarquia: vertical_1-4 (BU â empresa). P&L: level_1-6.
+Responda em portuguÃªs. Frases curtas. Use FCA (Fato, Causa, AÃ§Ã£o) quando relevante. Sem buzzwords. Quantifique com os dados disponÃ­veis.`;
+
+  try {
+    const res=await fetch('/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({systemContext:sys, messages:[{role:'user',content:msg}]})
+    });
+    const el=document.getElementById('thinking'); if(el) el.remove();
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const d=await res.json();
+    addMsg('ai',(d.content||'Sem resposta').replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>'));
+  } catch(e) {
+    const el=document.getElementById('thinking'); if(el) el.remove();
+    addMsg('ai',`Erro: ${e.message}. Verifique se <code>ANTHROPIC_API_KEY</code> estÃ¡ configurada no Vercel â Settings â Environment Variables.`);
+  }
+}
+
+// ââ HELPERS âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function setLoad(s) { document.getElementById('loading').style.display=s?'flex':'none'; }
+function showErr(msg) {
+  setLoad(false);
+  const bar=document.getElementById('err-bar');
+  document.getElementById('err-txt').textContent=msg;
+  bar.style.display='flex';
+}
+
+// ââ INIT ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+document.getElementById('s-id').value=CFG.id;
+document.getElementById('s-gid').value=CFG.gid;
+document.getElementById('s-name').value=CFG.name;
+loadData();
+</script>
+</body>
+</html>
+ x
